@@ -58,6 +58,11 @@ else
   } > .env
   log "wrote .env"
 fi
+# docker compose runs the API and seed containers as ${UID}:${GID}, but bash does not export UID, so compose would fall
+# back to 1000 and a user with another uid could not write ./data/storage. Written to a kept .env too (older ones lack it).
+for pair in "UID=$(id -u)" "GID=$(id -g)"; do
+  grep -q "^${pair%%=*}=" .env || { echo "$pair" >> .env; log "wrote $pair to .env"; }
+done
 if [ "$LAB" = 1 ] && ! grep -q '^PROTOPS_API_KEY=.' .env; then
   fail "--lab needs an API key and .env has none (it came from a laptop run): delete .env to start over, or add PROTOPS_API_KEY=… to it"
 fi
