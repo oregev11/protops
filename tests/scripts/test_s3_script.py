@@ -35,3 +35,15 @@ def test_without_a_region_it_stops_and_says_so(tmp_path):
 def test_an_unknown_command_and_a_get_without_path_fail(tmp_path):
     assert "unknown command" in s3(["rm", "--bucket", "b"], tmp_path, AWS_REGION="us-east-2").stderr
     assert "get needs a PATH" in s3(["get", "--bucket", "b"], tmp_path, AWS_REGION="us-east-2").stderr
+
+
+def test_a_dry_run_needs_neither_aws_nor_terraform_installed(tmp_path):
+    bare = tmp_path / "bin"   # a PATH with no aws and no terraform: what a clean machine has
+    bare.mkdir()
+    for tool in ("bash", "env", "dirname", "date", "printf", "cat", "sed", "tr", "basename"):
+        src = subprocess.run(["bash", "-c", f"command -v {tool}"], capture_output=True, text=True).stdout.strip()
+        if src:
+            (bare / tool).symlink_to(src)
+    out = s3(["--bucket", "b", "--region", "us-east-2"], tmp_path, PATH=str(bare))
+    assert out.returncode == 0, out.stderr
+    assert "aws s3 ls s3://b/ --human-readable" in out.stderr
