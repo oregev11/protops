@@ -6,7 +6,6 @@
 
 **An open-source, self-hostable MLOps framework for agentic and human protein design.**
 
-[![tests](https://github.com/oregev11/protops/actions/workflows/tests.yml/badge.svg)](https://github.com/oregev11/protops/actions/workflows/tests.yml)
 [![release](https://img.shields.io/github/v/release/oregev11/protops?label=release)](https://github.com/oregev11/protops/releases)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-3776ab?logo=python&logoColor=white)
