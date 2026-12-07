@@ -1,0 +1,24 @@
+# Settings of the cloud hub. Copy to terraform.tfvars (git-ignored) and uncomment ONLY what you want to change:
+#
+#   cp infra/aws/terraform.tfvars.example infra/aws/terraform.tfvars
+#
+# Everything is described, with costs, in docs/setup.md part C.0.2. The values below are the defaults.
+# Not set here: `region` (give it to the scripts: export AWS_REGION=... or --region ...), `budget_email` and `api_domain`
+# (apply.sh passes them from BUDGET_EMAIL and API_DOMAIN) and `allowed_cidrs` (scripts/cloud/allow-my-ip.sh writes it).
+
+# name                   = "protops"          # leave it: the scripts look for protops-api-host, the protops repository, protops-final
+# api_instance_type      = "t3.medium"        # the API host, about $30/month; t3.small is too small
+# db_instance_class      = "db.t4g.micro"     # RDS, about $12/month
+# db_storage_gb          = 20                 # RDS disk; can grow, never shrink
+# db_backup_days         = 7                  # automatic RDS backups; 0 = off
+# db_deletion_protection = false              # true: destroy fails until you turn it off
+# db_skip_final_snapshot = false              # true: destroy leaves no snapshot behind (false keeps protops-final, cents/month)
+# force_destroy_storage  = false              # true: terraform destroy deletes the bucket with its run data
+# ecr_repositories       = ["protops", "protops-model-mock-model", "protops-model-esm-if", "protops-model-esm2"]   # one per model you push
+# ecr_keep_images        = 20                 # images kept per repository (each push uses about 3)
+# monthly_budget_usd     = 50                 # the alarm (needs BUDGET_EMAIL) and the API's budget guard
+# max_nodes              = 4                  # most GPU VMs one runner start may rent
+# max_lifetime           = "6h"               # longest a rented VM's runner lives
+# max_concurrent_starts  = 3                  # runner starts the API handles at once; the rest wait (needs a bigger api_instance_type to raise)
+# vm_ssh_cidrs           = ["0.0.0.0/0"]      # who may reach port 22 of the rented VMs (open on purpose, see setup.md C.0)
+# vpc_cidr               = "10.42.0.0/16"     # the hub's private address range

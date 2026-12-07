@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work as the docs say
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A fix goes in through a pull request on this repo, and the issue is closed when it is merged.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The exact commands, starting from a fresh clone if you can (for example the mock-model run in CONTRIBUTING.md).
+      render: bash
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: protops version or commit
+      description: "`git rev-parse --short HEAD`, or the release tag"
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Docker version, Python version, and whether it ran locally, on a lab box or in the cloud.

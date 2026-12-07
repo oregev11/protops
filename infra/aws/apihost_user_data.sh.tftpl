@@ -1,0 +1,46 @@
+#!/bin/bash
+# The API host's boot script. Runs once as root; the log is /var/log/protops-boot.log.
+# It installs `protops-api-up`, the one command that (re)starts the API from the hub's settings and the newest image:
+# boot runs it, and so does scripts/cloud/restart_api.sh (over SSM) after a new image is pushed.
+set -euo pipefail
+exec > >(tee /var/log/protops-boot.log) 2>&1
+
+dnf install -y docker
+systemctl enable --now docker
+
+# SkyPilot's state (~/.sky: its jobs database, the ssh key of the VMs it rents) lives here, so a restarted API still knows its jobs
+install -d -m 700 /var/lib/protops/home
+
+cat > /usr/local/bin/protops-api-up <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+IMAGE=${registry}/protops:latest
+
+# the hub's settings (SSM, via the instance role) -> a root-only env file; nothing secret is in this script
+install -d -m 700 /etc/protops
+aws ssm get-parameters-by-path --region ${region} --path /${name}/ --with-decryption \
+  --query 'Parameters[*].[Name,Value]' --output text \
+  | while IFS=$'\t' read -r key value; do echo "$${key##*/}=$${value}" ; done > /etc/protops/api.env
+chmod 600 /etc/protops/api.env
+
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry}
+# apply.sh pushes the image AFTER this host starts booting, so wait for it (up to 20 min) instead of failing once
+for attempt in $(seq 1 60); do
+  docker pull "$IMAGE" && break
+  echo "image $IMAGE is not in ECR yet (push it: protops images push runner); retry $attempt/60 in 20 s"
+  sleep 20
+done
+docker image inspect "$IMAGE" > /dev/null   # still missing after 20 min: stop here, the log says why
+
+# the schema, then the API (the Docker socket lets it start local runners too; the skypilot launcher is the default here)
+docker run --rm --env-file /etc/protops/api.env "$IMAGE" migrate
+docker rm -f protops-api 2>/dev/null || true
+docker run -d --init --name protops-api --restart always --env-file /etc/protops/api.env \
+  -v /var/lib/protops/home:/root -p 127.0.0.1:8000:8000 "$IMAGE" serve
+SCRIPT
+chmod +x /usr/local/bin/protops-api-up
+/usr/local/bin/protops-api-up
+
+# TLS: Caddy gets and renews the certificate for ${api_domain}
+docker run -d --name protops-caddy --restart always --network host caddy:2 \
+  caddy reverse-proxy --from ${api_domain} --to 127.0.0.1:8000

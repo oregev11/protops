@@ -1,0 +1,164 @@
+name: tests
+
+# CI is OFF for now: no automatic runs, so GitHub bills nothing (Free plan minutes ran out and paying is not wanted).
+# The merge gate is the full suite run locally (`DATABASE_URL=<test db> pipenv run pytest`; docs/development.md) and the
+# pre-commit hook. To turn CI back on, restore the two triggers below and delete `workflow_dispatch`.
+on:
+  workflow_dispatch:   # manual only: Actions tab > tests > Run workflow
+  # push:
+  #   branches: [main]
+  # pull_request:
+
+# read-only token, no secrets: this runs on PRs from forks, and fork code must not be able to write to the repo
+permissions:
+  contents: read
+
+# a newer push to the same PR branch cancels the run still going for the older one (Free plan: 2,000 private-repo minutes a month).
+# A push to main is never cancelled: every commit there keeps its result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Fast and without services: the tree that would be published (the git archive of this commit, out-list applied) stays clean.
+  # scripts/check_public_tree.py is on the out-list, so in the public repo this job finds no checker and skips itself.
+  public-tree:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is the checker here?
+        id: has
+        run: echo "yes=$([ -f scripts/check_public_tree.py ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        if: steps.has.outputs.yes == 'true'
+        with:
+          python-version: "3.11.7"
+
+      - name: Export what would be published
+        if: steps.has.outputs.yes == 'true'
+        run: |
+          pip install pytest
+          mkdir "$RUNNER_TEMP/export"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/export"
+
+      - name: Private references and large files in the export
+        if: steps.has.outputs.yes == 'true'
+        run: python3 scripts/check_public_tree.py "$RUNNER_TEMP/export"
+
+      - name: Secrets in the export (gitleaks)
+        if: steps.has.outputs.yes == 'true'
+        run: |
+          version=8.21.2
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz" | tar -xz gitleaks
+          ./gitleaks detect --no-git --source "$RUNNER_TEMP/export" --redact --no-banner
+
+  # Which tier a run needs. The full suite (unit + integration, with Postgres) is the merge gate for PRs into dev, main or an epic
+  # branch, and for pushes to main. A PR into any other branch (a stacked PR's parent) only needs the fast tier, ~20 s and no services.
+  # Both jobs below repeat the condition because a job `if` cannot read another job's output without a `needs` wait.
+  fast:
+    if: ${{ github.event_name == 'pull_request' && github.base_ref != 'dev' && github.base_ref != 'main' && !startsWith(github.base_ref, 'epic/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # pipenv must exist before setup-python, which asks it where its cache is
+      - run: pipx install pipenv
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.7"
+          cache: pipenv
+
+      - name: Install dependencies
+        run: pipenv install --dev --deploy
+
+      - name: Run the fast suite (unit tests, no database)
+        run: pipenv run pytest -m "not integration"
+
+  test:
+    if: ${{ github.event_name == 'push' || github.base_ref == 'dev' || github.base_ref == 'main' || startsWith(github.base_ref, 'epic/') }}
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: protops
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/protops
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: pipx install pipenv
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.7"
+          cache: pipenv
+
+      - name: Install dependencies
+        run: pipenv install --dev --deploy
+
+      - name: Run full test suite (unit + integration)
+        run: pipenv run pytest
+
+  terraform:
+    # The cloud hub's Terraform (infra/aws): formatting and validity only, no AWS account, $0.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: terraform fmt
+        run: terraform -chdir=infra/aws fmt -check -recursive
+
+      - name: terraform validate (no backend, no credentials)
+        run: |
+          terraform -chdir=infra/aws init -backend=false -input=false
+          terraform -chdir=infra/aws validate
+
+  # The checks that keep private things and secrets out of a repo whose history is public (a leak cannot be undone cheaply there).
+  # Cheap, needs no services, and is the same job in every copy of this repo.
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the secret scan of a pull request reads its commits
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.7"
+
+      - run: pip install pytest
+
+      - name: Private references, personal data, secret-shaped text, broken links
+        run: python -m pytest --noconftest tests/test_repo_hygiene.py tests/test_docs_links.py -q
+
+      - name: Install gitleaks
+        run: |
+          version=8.21.2
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz" | tar -xz gitleaks
+
+      - name: Secrets in the tree
+        run: ./gitleaks detect --no-git --source . --redact --no-banner --exit-code 2
+
+      - name: Secrets in the commits of this pull request
+        if: github.event_name == 'pull_request'
+        run: ./gitleaks detect --source . --log-opts "origin/${{ github.base_ref }}..HEAD" --redact --no-banner --exit-code 2

@@ -1,0 +1,54 @@
+STUFF_TO_ADD_TO_SPEC.md
+.vscode
+# design history and notes: local only
+brainstorm/
+# per-ticket implementation plans: local working notes, not committed
+plans/
+
+# Python
+.venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.egg-info
+build
+dist
+.coverage
+htmlcov
+
+# env vars — config is env-var-only; never commit secrets
+.env
+.env.*
+# committed: the UID/GID compose needs
+!.env.example
+
+.DS_Store
+*.log
+
+# local run data: ./data/storage (CLI storage), ./data/walkthrough (tutorial 5 downloads)
+data/*
+# committed: the PETase example's inputs, scores and executed notebook
+!data/petase/
+
+
+# terraform (infra/aws): state lives in S3; never commit these. .terraform.lock.hcl IS committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+infra/aws/backend.hcl
+infra/aws/*.auto.tfvars.json
+infra/aws/terraform.tfvars
+
+# the cloud hub's settings written by scripts/cloud/env.sh (holds the DB password)
+protops.env
+protops_*.env
+infra/aws/*.tfplan
+.wheel/
+
+# research/esm2_ddg step 08 re-reads step 04's 8.4 MB scored table; run.sh copies it in so the
+# folder stands alone at run time, but the repo already tracks five identical copies (steps 03-07)
+# and a sixth is pure weight. Regenerate with: bash research/esm2_ddg/08_writeup/run.sh
+research/esm2_ddg/08_writeup/data/scored_mutations.csv

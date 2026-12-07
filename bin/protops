@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# The `protops` command, from any folder: runs the CLI in this checkout's pipenv without changing your working
+# directory, so relative paths like `--sequences my.fasta` and `--out scores.csv` mean what you typed.
+#
+#   echo 'export PATH="'"$PWD"'/bin:$PATH"' >> ~/.bashrc     # once, from the repo folder; then open a new terminal
+#   protops run list
+set -euo pipefail
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+# PIPENV_DONT_LOAD_ENV: pipenv would otherwise export the repo's .env (docker compose's file: the API key, the token secret) into the CLI
+export PIPENV_PIPFILE="$REPO/Pipfile" PIPENV_VERBOSITY=-1 PIPENV_DONT_LOAD_ENV=1 PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
+exec pipenv run python -m protops_cli.launcher "$@"

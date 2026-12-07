@@ -1,0 +1,13 @@
+repos:
+  - repo: local
+    hooks:
+      - id: pytest-fast
+        name: pytest (fast unit suite)
+        entry: pipenv run pytest -m "not integration"
+        language: system
+        pass_filenames: false
+        always_run: true
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks

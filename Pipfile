@@ -1,0 +1,32 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+sqlalchemy = "*"
+alembic = "*"
+psycopg2-binary = "*"
+boto3 = "*"
+fastapi = "*"
+uvicorn = "*"
+httpx = "*"
+biopython = "*"
+python-multipart = "*"
+sqlparse = "*"
+docker = "*"
+
+[dev-packages]
+pytest = "*"
+pre-commit = "*"
+moto = {extras = ["s3"], version = "*"}
+httpx2 = "*"
+matplotlib = "*"   # examples/*/make_notebook.py and tests/examples
+pandas = "*"
+ipykernel = "*"
+scipy = "*"            # reference statistics for studies built on protops
+scikit-learn = "*"     # ROC curves and confusion matrices for studies built on protops
+
+[requires]
+python_version = "3.11"
+python_full_version = "3.11.7"

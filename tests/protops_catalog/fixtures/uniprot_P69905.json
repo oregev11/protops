@@ -1,0 +1,36 @@
+{
+  "entryType": "UniProtKB reviewed (Swiss-Prot)",
+  "primaryAccession": "P69905",
+  "uniProtkbId": "HBA_HUMAN",
+  "organism": {
+    "scientificName": "Homo sapiens",
+    "commonName": "Human",
+    "taxonId": 9606
+  },
+  "proteinDescription": {
+    "recommendedName": {
+      "fullName": {
+        "value": "Hemoglobin subunit alpha"
+      }
+    }
+  },
+  "genes": [
+    {
+      "geneName": {
+        "value": "HBA1"
+      }
+    },
+    {
+      "geneName": {
+        "value": "HBA2"
+      }
+    }
+  ],
+  "sequence": {
+    "value": "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR",
+    "length": 142,
+    "molWeight": 15258,
+    "crc64": "15E13666573BBBAE",
+    "md5": "6077C452D1DC6151040B2B179E2294C7"
+  }
+}

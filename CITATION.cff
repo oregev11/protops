@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use protops in your research, please cite it as below."
+title: "protops"
+type: software
+abstract: "Run, score and compare protein-design models behind one API and one CLI, with every run reproducible from the commit that built it."
+authors:
+  - alias: "oregev11"
+repository-code: "https://github.com/oregev11/protops"
+license: MIT
+keywords:
+  - protein design
+  - mlops
+  - bioinformatics

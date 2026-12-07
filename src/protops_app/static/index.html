@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>protops dashboard</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/3Dmol-min.js" defer></script>
+  <script src="/structure_view.js" defer></script>
+  <script src="/workloads.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#/"><img src="/logo.png" alt="" width="55" height="32">protops <span>dashboard</span></a>
+    <span id="api-address" class="api-address" title="the API this page is served by; point a terminal at it with: protops login --url …"></span>
+  </header>
+  <div class="layout">
+    <nav id="nav" aria-label="Dashboard">
+      <ul>
+        <li><a href="#/" data-route="workloads">Workloads</a></li>
+      </ul>
+      <h2>Tools</h2>
+      <ul>
+        <li><a href="#/import" data-route="import">Import</a></li>
+        <li><a href="#/query" data-route="query">SQL console</a></li>
+      </ul>
+      <h2><a href="#/tables" class="navhead">Tables</a></h2>
+      <ul id="table-list"><li class="muted">loading…</li></ul>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</body>
+</html>

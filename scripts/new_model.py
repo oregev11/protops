@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Scaffold a new model wrapper: `models/<name>/` plus its test stub.
+
+The boilerplate half of the `/create-model-wrapper` skill
+(`.claude/skills/create-model-wrapper/SKILL.md`). It writes the same files every time:
+
+    models/<name>/__init__.py
+    models/<name>/adapter.py    load() + one @task method per task; bodies are TODOs that raise
+    models/<name>/main.py       INFO = ModelInfo(name, version, prep=[...]); serve() under __main__
+    models/<name>/Dockerfile    container option 1/2/3 (models/README.md) by --source-type; harness COPY lines always last
+    models/<name>/README.md     tasks, quickstart, and the generated bleaching recipe
+    tests/models/test_<name>.py a skipped stub, until the task methods are tested
+
+The model-specific half (what load() and each task method do) is left as
+`TODO(create-model-wrapper)` markers. Until it's written, a run fails loudly
+(`NotImplementedError`), never quietly.
+
+Usage:
+    pipenv run python scripts/new_model.py <name> --source <ref> \\
+        --source-type huggingface|standalone-repo|prebuilt-image --task <task> [--task <task>] \\
+        [--version <v>] [--structures]
+
+Example:
+    pipenv run python scripts/new_model.py esm2 --source facebook/esm2_t6_8M_UR50D \\
+        --source-type huggingface --task score
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "src"))  # run from anywhere, no PYTHONPATH needed
+
+from protops_core.tasks import get_task, task_names  # noqa: E402  (needs src/ on the path)
+from protops_prep.dev_doc import render_recipe  # noqa: E402
+SOURCE_TYPES = ("huggingface", "standalone-repo", "prebuilt-image")
+TRANSFORMERS = "4.44.2"  # the newest transformers that supports protops-hf-base's torch 2.2
+TODO = "TODO(create-model-wrapper)"
+
+SEQUENCE_STEPS = [{"step": "strip_gaps"}, {"step": "reject_outside_alphabet"}]  # the default recipe
+STRUCTURE_STEPS = [{"step": "keep_chains", "chains": "protein"}, {"step": "first_altloc"},
+                   {"step": "drop_water"}, {"step": "drop_hetatm"}]
+
+# What each task's method yields (src/protops_model_harness/adapter.py), as a hint in its TODO.
+YIELDS = {
+    "score": "yield SequenceRecord(item_id=item.item_id, scores=[ScoreValue(\"<metric>\", value)])",
+    "generate": "yield SequenceRecord(item_id=None, sequence=new, parent_id=item.item_id)",
+}
+
+
+def recipe(structures: bool) -> list[dict]:
+    """The starting bleaching recipe: the sequence default, plus the structure steps if the model takes backbones."""
+    return (STRUCTURE_STEPS if structures else []) + SEQUENCE_STEPS
+
+
+def class_name(name: str) -> str:
+    """`esm_if` -> `EsmIfAdapter`."""
+    return "".join(part.capitalize() for part in name.split("_")) + "Adapter"
+
+
+# --- adapter.py ----------------------------------------------------------------------------
+
+def _load_body(source_type: str) -> str:
+    if source_type == "huggingface":
+        return f'''        from transformers import AutoModel, AutoTokenizer  # here, so tests import this module without them
+
+        # {TODO}: the Auto class the task needs (e.g. AutoModelForMaskedLM). The weights are
+        # baked into the image (Dockerfile), so this never downloads.
+        self.tokenizer = AutoTokenizer.from_pretrained(SOURCE)
+        self.model = AutoModel.from_pretrained(SOURCE).eval()'''
+    return f'''        # The model's own code is installed at MODEL_DIR (Dockerfile); task methods call its CLI
+        # through subprocess + files.
+        # {TODO}: check its entry point exists, e.g. Path(MODEL_DIR, "run_inference.py").
+        if not Path(MODEL_DIR).exists():
+            raise RuntimeError(f"model code not found at {{MODEL_DIR}}")'''
+
+
+def _task_method(task: str, name: str) -> str:
+    return f'''
+    @task("{task}")
+    def {task}(self, items: list[SequenceRecord], params: dict) -> Iterator[SequenceRecord]:
+        """{get_task(task).description[0].upper() + get_task(task).description[1:]}."""
+        # {TODO}: per item, {YIELDS.get(task, "yield one SequenceRecord per output")}
+        raise NotImplementedError("{task}: not written yet (models/{name}/adapter.py)")
+        yield  # unreachable: makes this a generator, so the error surfaces mid-run like any task failure
+'''
+
+
+def adapter_py(name: str, source: str, source_type: str, tasks: list[str]) -> str:
+    imports = "ScoreValue, SequenceRecord" if "score" in tasks else "SequenceRecord"
+    stdlib = "from collections.abc import Iterator\n"
+    if source_type != "huggingface":
+        stdlib += "from pathlib import Path\n"
+    constants = f'SOURCE = "{source}"\n'
+    if source_type != "huggingface":
+        constants += 'MODEL_DIR = "/opt/model"  # where the Dockerfile installs the model\'s own code\n'
+    methods = "".join(_task_method(t, name) for t in tasks)
+    return f'''"""{name}: {source} ({source_type}) behind the protops model contract.
+
+Generated by scripts/new_model.py. Fill in every {TODO}; the rules for what a
+task method yields are in src/protops_model_harness/adapter.py.
+"""
+
+{stdlib}
+from protops_core import {imports}
+from protops_model_harness import task
+
+{constants}
+
+class {class_name(name)}:
+    """{source}: tasks {", ".join(tasks)}."""
+
+    def load(self) -> None:
+        """Load the model once, before the server listens."""
+{_load_body(source_type)}
+{methods}'''
+
+
+# --- main.py -------------------------------------------------------------------------------
+
+def main_py(name: str, version: str, structures: bool) -> str:
+    steps = "\n".join(f"        {entry!r}," for entry in recipe(structures)).replace("'", '"')
+    return f'''"""The {name} image's entry point: its identity and bleaching recipe (`INFO`), then `serve()`.
+
+`INFO` is a module constant so tools can read the recipe without starting the server
+(`python -m protops_prep.dev_doc` writes it into this model's README).
+"""
+
+from {name}.adapter import {class_name(name)}
+from protops_model_harness import ModelInfo, serve
+
+INFO = ModelInfo(
+    name="{name.replace("_", "-")}",
+    version="{version}",
+    prep=[  # {TODO}: what this model needs cleaned first; the steps: src/protops_prep/README.md
+{steps}
+    ],
+)
+
+if __name__ == "__main__":
+    serve({class_name(name)}(), INFO)
+'''
+
+
+# --- Dockerfile ----------------------------------------------------------------------------
+
+def _harness(name: str, python: str = "python", pip: str = "pip") -> str:
+    return f'''# The harness and the adapter come last, so editing either rebuilds only these layers.
+COPY src/protops_core           protops_core
+COPY src/protops_model_harness  protops_model_harness
+RUN {pip} install --no-cache-dir -r protops_model_harness/requirements.txt
+COPY models/{name}  {name}
+ENV PYTHONPATH=/app
+EXPOSE 8000
+CMD ["{python}", "-m", "{name}.main"]
+'''
+
+
+def dockerfile(name: str, source: str, source_type: str) -> str:
+    if source_type == "huggingface":
+        return f'''# build (context = repo root): scripts/build_base.sh hf-base && scripts/build_model.sh {name}
+# Container option 1 (models/README.md): a Hugging Face Hub model, pip-installed next to the harness.
+FROM protops-hf-base
+WORKDIR /app
+
+# {TODO}: any other dependency the model needs, pinned.
+RUN pip install --no-cache-dir transformers=={TRANSFORMERS}
+
+# Bake the weights in (weights are part of the image, never fetched at run time): the whole
+# model repo (PyTorch weights only), so any Auto class load() picks finds its files offline.
+ENV HF_HOME=/opt/hf
+RUN python -c "from huggingface_hub import snapshot_download; \\
+snapshot_download('{source}', ignore_patterns=['*.h5', '*.msgpack', '*.onnx', '*.ot'])"
+ENV HF_HUB_OFFLINE=1
+
+{_harness(name)}'''
+    if source_type == "standalone-repo":
+        return f'''# build (context = repo root): scripts/build_model.sh {name}
+# Container option 2 (models/README.md): a repo with its own inference code, installed as-is; the adapter calls its CLI.
+FROM python:3.11.7-slim@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+
+# {TODO}: pin a commit, install its requirements, and bake its weights into the image.
+RUN git clone {source} /opt/model
+
+{_harness(name)}'''
+    return f'''# build (context = repo root): scripts/build_model.sh {name}
+# Container option 3 (models/README.md): FROM the model's own image. The harness gets its own venv, so neither
+# side's dependencies can break the other; the adapter calls the model's code via subprocess.
+FROM {source}
+WORKDIR /app
+
+# {TODO}: the harness needs Python >= 3.11; install it first if this image has an older one.
+# {TODO}: set MODEL_DIR in adapter.py to where this image keeps the model's code.
+RUN python3 -m venv /opt/harness-venv
+
+{_harness(name, python="/opt/harness-venv/bin/python", pip="/opt/harness-venv/bin/pip")}'''
+
+
+# --- README.md + test stub -----------------------------------------------------------------
+
+def readme(name: str, source: str, source_type: str, tasks: list[str], structures: bool) -> str:
+    rows = "\n".join(f"| `{t}` | {TODO} | {TODO} | {TODO} |" for t in tasks)
+    build = (f"scripts/build_base.sh hf-base && protops build {name}" if source_type == "huggingface"
+             else f"protops build {name}")
+    kebab = name.replace("_", "-")
+    inputs = "--structures STR-1" if structures else "--sequences seq:MKTAYIAKQR"
+    examples = "\n".join(
+        f"protops run submit --model {kebab} --task {t} {inputs} --start-runner   # {TODO}: a real input, + --param for each mode -> RUN-n"
+        for t in tasks)
+    return f'''# {name.replace("_", "-")}
+
+`{source}` ({source_type}), wrapped for protops. {TODO}: one paragraph on what it
+does, with a link to its paper or repo.
+
+| Task | Input items | Output | Params |
+|---|---|---|---|
+{rows}
+
+## Example
+
+One copy-paste command per task, and one more per value of a mode-like param (e.g. `--param mode=...`),
+each with a real input. Then read the result.
+
+```bash
+{examples}
+protops run wait RUN-n && protops run result RUN-n --format csv
+```
+
+```bash
+{build}
+scripts/smoke_model.sh {name}                                   # /health, /metadata, /run, /results
+protops models inspect protops-model-{name.replace("_", "-")}:latest   # its tasks and bleaching recipe
+```
+
+## Bleaching recipe
+
+What protops does to every input before sending it to this model (see
+[bleaching](../../docs/deep-dives/bleaching.md)). Generated from `INFO` in `main.py`
+(`PYTHONPATH=src:models pipenv run python -m protops_prep.dev_doc`); don't edit by hand.
+
+{render_recipe(recipe(structures))}
+
+## Tests
+
+```bash
+pipenv run pytest -q tests/models/test_{name}.py    # task methods with a fake model: no weights, no Docker
+```
+'''
+
+
+def test_stub(name: str) -> str:
+    return f'''"""{name}'s task methods with a fake model: no weights, no Docker (models/README.md)."""
+
+import pytest
+
+pytest.skip("{TODO}: test each task method with a fake model", allow_module_level=True)
+'''
+
+
+# --- writing -------------------------------------------------------------------------------
+
+def scaffold(name: str, source: str, source_type: str, tasks: list[str], version: str = "v1",
+             structures: bool = False, root: Path = REPO) -> list[Path]:
+    """Write `models/<name>/` and its test stub under `root`; returns the files written.
+
+    Raises `ValueError` for a bad name, an unknown source type or task, or a folder that exists.
+
+    Example:
+        >>> [p.name for p in scaffold("esm2", "facebook/esm2_t6_8M_UR50D", "huggingface", ["score"], root=tmp)]
+        ['__init__.py', 'adapter.py', 'main.py', 'Dockerfile', 'README.md', 'test_esm2.py']
+    """
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+        raise ValueError(f"model name {name!r}: lowercase letters, digits and _ (a Python package name)")
+    if source_type not in SOURCE_TYPES:
+        raise ValueError(f"source type {source_type!r}; expected one of {', '.join(SOURCE_TYPES)}")
+    if not tasks or len(set(tasks)) != len(tasks):
+        raise ValueError(f"tasks {tasks}: give each task once, at least one")
+    for t in tasks:
+        get_task(t)  # UnknownTaskError (a ValueError) names the registered ones
+    folder = root / "models" / name
+    if folder.exists():
+        raise ValueError(f"{folder} already exists")
+
+    files = {
+        folder / "__init__.py": "",
+        folder / "adapter.py": adapter_py(name, source, source_type, tasks),
+        folder / "main.py": main_py(name, version, structures),
+        folder / "Dockerfile": dockerfile(name, source, source_type),
+        folder / "README.md": readme(name, source, source_type, tasks, structures),
+        root / "tests" / "models" / f"test_{name}.py": test_stub(name),
+    }
+    for path, text in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    return list(files)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("name", help="the folder under models/ and the Python package, e.g. esm2")
+    parser.add_argument("--source", required=True, help="HF model id, git repo URL, or Docker image ref")
+    parser.add_argument("--source-type", required=True, choices=SOURCE_TYPES)
+    parser.add_argument("--task", action="append", required=True, choices=task_names(), dest="tasks",
+                        help="a task the model does; repeat for several")
+    parser.add_argument("--version", default="v1", help="the model version /metadata reports (default v1)")
+    parser.add_argument("--structures", action="store_true",
+                        help="the model reads structures: start the recipe with the structure steps")
+    args = parser.parse_args(argv)
+    try:
+        written = scaffold(args.name, args.source, args.source_type, args.tasks, args.version, args.structures)
+    except ValueError as error:
+        print(f"new_model: {error}", file=sys.stderr)
+        return 1
+    for path in written:
+        print(f"wrote {path.relative_to(REPO)}")
+    print(f"next: fill in the {TODO} markers (grep -rn '{TODO}' models/{args.name} tests/models/test_{args.name}.py), "
+          f"then protops build {args.name} && scripts/smoke_model.sh {args.name}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

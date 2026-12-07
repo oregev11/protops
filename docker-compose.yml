@@ -1,0 +1,118 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: protops
+    ports:
+      - "5544:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    image: protops:latest  # the one image; `protops runner start` (local launcher) runs it as `runner`
+    command: ["serve"]
+    environment:
+      DATABASE_URL: ${PROTOPS_API_DATABASE_URL:-postgresql+psycopg2://postgres:postgres@postgres:5432/protops}  # `up.sh --database-url` puts a remote one in .env. A name only compose reads: an exported DATABASE_URL (a test DB) never gets in
+      CONSOLE_DATABASE_URL: ${PROTOPS_API_CONSOLE_DATABASE_URL-postgresql+psycopg2://protops_console:protops_console@postgres:5432/protops}  # no colon: set-but-empty (a remote DB) stays empty
+      STORAGE_TARGET: local
+      STORAGE_LOCAL_PATH: /data/protops-storage
+      # Runners and storage through the API: the secret that signs run tokens, and the users' key.
+      # Unset: run tokens are off (no runner can be started: `runner start` answers 503), and the API wants no key (local only).
+      PROTOPS_TOKEN_SECRET: ${PROTOPS_TOKEN_SECRET:-}
+      PROTOPS_API_KEY: ${PROTOPS_API_KEY:-}
+      # The API starts runners (POST /api/v1/runs/{id}/start) with the launcher it is set up with, through the host's
+      # Docker socket (root-equivalent on this machine, like the runner's own). Where a runner reaches the API:
+      PROTOPS_LAUNCHER: ${PROTOPS_LAUNCHER:-local}
+      PROTOPS_RUNNER_API_URL: ${PROTOPS_RUNNER_API_URL:-http://host.docker.internal:8000}
+      PROTOPS_IMAGE: ${PROTOPS_IMAGE:-protops:latest}
+      RUNNER_GPUS: ${RUNNER_GPUS:-}      # this machine's GPUs, which the API's own container can't see (empty: none)
+      RUNNER_GPU_TYPE: ${RUNNER_GPU_TYPE:-}
+      RUNNER_HOST: ${RUNNER_HOST:-}
+    # The same files the CLI uses (STORAGE_LOCAL_PATH=./data/storage), not a private volume:
+    # otherwise a structure uploaded here is invisible to a run you start from the CLI.
+    # `user` keeps what the container writes owned by you, so the CLI can write it too.
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./data/storage:/data/protops-storage
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    group_add:
+      - "${DOCKER_GID:-999}"  # the Docker socket's group: `stat -c %g /var/run/docker.sock`
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    build: .
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: ${PROTOPS_API_DATABASE_URL:-postgresql+psycopg2://postgres:postgres@postgres:5432/protops}  # `up.sh --database-url` puts a remote one in .env. A name only compose reads: an exported DATABASE_URL (a test DB) never gets in
+      CONSOLE_DATABASE_URL: ${PROTOPS_API_CONSOLE_DATABASE_URL-postgresql+psycopg2://protops_console:protops_console@postgres:5432/protops}  # no colon: set-but-empty (a remote DB) stays empty
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["dev"]
+
+  seed:
+    build: .
+    command: ["seed"]
+    environment:
+      DATABASE_URL: ${PROTOPS_API_DATABASE_URL:-postgresql+psycopg2://postgres:postgres@postgres:5432/protops}  # `up.sh --database-url` puts a remote one in .env. A name only compose reads: an exported DATABASE_URL (a test DB) never gets in
+      STORAGE_TARGET: local
+      STORAGE_LOCAL_PATH: /data/protops-storage
+    user: "${UID:-1000}:${GID:-1000}"  # same storage as the API and the CLI
+    volumes:
+      - ./data/storage:/data/protops-storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["dev"]
+
+  # A runner for one run, inside the stack: it holds a token for that run and the API's address,
+  # nothing else: no DATABASE_URL, no storage. It starts the run's models next to itself through the Docker socket
+  # and exits when the run is done. Opt-in, run once per run:
+  #   export PROTOPS_API_TOKEN=$(PROTOPS_API_URL=http://localhost:8000 protops run token RUN-7)
+  #   docker compose --profile runner run --rm runner --run RUN-7 [--n-parallel 2]
+  # Or from your shell, without compose: `protops runner start --run RUN-7` (the local launcher; with PROTOPS_API_URL set).
+  runner:
+    image: protops:latest
+    build: .
+    # The role is in `entrypoint` because `compose run runner ARGS` replaces `command`: this way you type only `--run RUN-7`.
+    entrypoint: ["python", "-m", "protops_app.entrypoint", "runner"]
+    environment:
+      PROTOPS_API_URL: ${PROTOPS_API_URL:-http://api:8000}   # the compose network's name for the api service
+      PROTOPS_API_TOKEN: ${PROTOPS_API_TOKEN:-}   # a run token: `protops run token RUN-n` (empty: the runner says so and stops)
+      PROTOPS_USER: ${PROTOPS_USER:-${USER:-me}}
+      RUNNER_HOST: ${RUNNER_HOST:-local-docker}  # set it to `hostname` so it shares GPU leases with other runners here
+      RUNNER_GPUS: ${RUNNER_GPUS:-none}
+      PROTOPS_LAUNCHER: compose
+      PROTOPS_LOCALHOST_ALIAS: host.docker.internal  # its models join this stack's network by themselves
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    user: "${UID:-1000}:${GID:-1000}"
+    group_add:
+      - "${DOCKER_GID:-999}"  # the Docker socket's group: `stat -c %g /var/run/docker.sock`
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - api
+    profiles: ["runner"]
+
+  # The Phase 1 mock model (score + generate in one), for `--model-endpoint` runs and the
+  # end-to-end test. Opt-in: `docker compose --profile models up -d`.
+  mock-model:
+    build:
+      context: .
+      dockerfile: models/mock_model/Dockerfile
+    image: protops-model-mock-model:latest
+    ports:
+      - "8101:8000"
+    profiles: ["models"]

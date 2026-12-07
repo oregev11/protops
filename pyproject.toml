@@ -1,0 +1,6 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "models"]
+markers = [
+    "integration: needs real external services (e.g. Postgres) — run in CI, skipped by the pre-commit fast suite",
+]

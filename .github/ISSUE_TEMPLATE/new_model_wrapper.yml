@@ -1,0 +1,35 @@
+name: New model wrapper
+description: Ask for a protein model to be wrapped (or offer to wrap it)
+labels: [model]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A wrapper is a folder under `models/<name>/` (adapter, main, Dockerfile, README, tests). See CONTRIBUTING.md, section 2.
+        Pull requests for wrappers are welcome here and are reviewed and merged like any other.
+  - type: input
+    id: model
+    attributes:
+      label: Model and where it lives
+      description: Hugging Face id, git repo URL or Docker image.
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence of the code and of the weights
+      description: A link to the licence text. It decides whether an image of the model may be shared (docs/model-licences.md).
+    validations:
+      required: true
+  - type: dropdown
+    id: task
+    attributes:
+      label: What would it do?
+      multiple: true
+      options: [generate, score, fold, relax, other]
+  - type: checkboxes
+    id: offer
+    attributes:
+      label: Are you able to write it?
+      options:
+        - label: I can open a pull request for it

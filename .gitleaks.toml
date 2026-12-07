@@ -1,0 +1,14 @@
+# Secret-scan settings (https://github.com/gitleaks/gitleaks). Read automatically when gitleaks scans this tree, by CI and by
+# the release publish step. Keep the allowlist NARROW: one line per documented fake value, never a whole folder.
+title = "protops"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "fake values that tests assert on"
+regexTarget = "line"            # match the whole source line, not just the value gitleaks picked out
+regexes = [
+  # tests/scripts/test_up.py: the stubbed `openssl rand` prints this, and the test checks it lands in .env
+  '''assert "PROTOPS_API_KEY=0123456789abcdef" in''',
+]

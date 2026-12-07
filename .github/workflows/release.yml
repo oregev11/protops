@@ -1,0 +1,48 @@
+name: release
+
+# Push a tag vX.Y.Z (scripts/release.sh does it) -> the platform image on GHCR as ghcr.io/<owner>/protops:X.Y.Z and :latest.
+# Only the platform image (roles serve / migrate / seed / cli / runner) is published, built from the root Dockerfile.
+# It runs only where the repository variable PUBLISH_IMAGE is 'true': the public repo sets it, a fork or the working repo does not.
+# Model images are never built or pushed here: they carry weights whose licences may forbid redistribution (docs/model-licences.md).
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    if: ${{ vars.PUBLISH_IMAGE == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image name and version from the tag
+        id: meta
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"   # GHCR wants lowercase
+          echo "image=ghcr.io/${owner}/protops" >> "$GITHUB_OUTPUT"
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: GIT_SHA=${{ github.sha }}
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+            ${{ steps.meta.outputs.image }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
