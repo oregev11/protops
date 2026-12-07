@@ -7,8 +7,9 @@
 - **Repository:** [github.com/oregev11/protops](https://github.com/oregev11/protops), under the maintainer's personal account (an
   organisation named `protops` is not possible: that GitHub name is taken by an unrelated account). Moving it to an organisation later
   keeps the repository's redirects but **not** the image name, so decide before the first image is public.
-- **Image:** `ghcr.io/oregev11/protops:X.Y.Z` (and `latest`), built by the repository's own release workflow when a `vX.Y.Z` tag is pushed.
-  A new GHCR package is private; it is set to public once, after the first build, so `docker pull` works without logging in.
+- **Image (optional):** everyone can build the platform image from the Dockerfile (`protops up`). The repository's release workflow can also
+  publish `ghcr.io/oregev11/protops:X.Y.Z` (and `latest`) when a `vX.Y.Z` tag is pushed, but only where the repository variable
+  `PUBLISH_IMAGE` is `true`. A new GHCR package is private; it is set to public once, after the first build, so `docker pull` works without logging in.
 - **Commit identity:** every public commit is authored and committed by one GitHub *noreply* identity (`<id>+<login>@users.noreply.github.com`),
   never a personal address. The release script pins it and refuses to push if the commit carries anything else, even when a personal
   address is set in your shell or git config.
