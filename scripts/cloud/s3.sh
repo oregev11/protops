@@ -27,7 +27,7 @@ while [ $# -gt 0 ]; do
 done
 set -- "${POSITIONAL[@]+"${POSITIONAL[@]}"}"
 COMMAND="${1:-ls}"; [ $# -eq 0 ] || shift
-need aws
+[ "${DRY_RUN:-}" = 1 ] || need aws   # a dry run only prints the command, so it works without the aws CLI
 require_region
 
 step "1/2 which bucket?"

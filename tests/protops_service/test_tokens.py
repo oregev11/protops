@@ -22,13 +22,24 @@ def test_a_token_names_its_run_and_is_checked_by_signature():
     assert token.startswith("prt1.") and verify(token, CONFIG, now=NOW + 1) == RUN
 
 
+def damaged(signature: str) -> str:
+    """The signature with its last two characters changed for sure (a fixed "AA" left it intact about 1 run in 256)."""
+    return signature[:-2] + ("BB" if signature.endswith("AA") else "AA")
+
+
+def test_a_damaged_signature_is_never_equal_to_the_real_one():
+    for i in range(2000):   # the old fixed suffix collided with real signatures: cover many of them, not one random run
+        signature = mint(uuid.UUID(int=i), CONFIG, now=NOW).split(".")[2]
+        assert damaged(signature) != signature
+
+
 def test_a_forged_or_altered_token_is_refused():
     token = mint(RUN, CONFIG, now=NOW)
     body, signature = token[5:].split(".")
     other = base64.urlsafe_b64encode(json.dumps({"v": 1, "typ": "run", "run": str(uuid.uuid4()), "iat": 0,
                                                   "exp": 9_999_999_999}).encode()).rstrip(b"=").decode()
     for bad in (f"prt1.{other}.{signature}",          # another run's payload under this signature
-                f"prt1.{body}.{signature[:-2]}AA",    # a damaged signature
+                f"prt1.{body}.{damaged(signature)}",   # a damaged signature
                 token.replace("prt1.", "prt2."),
                 "prt1.nope", "prt1.a.b.c", "garbage", ""):
         with pytest.raises(TokenError):
