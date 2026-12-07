@@ -92,3 +92,19 @@ def test_a_different_database_url_than_the_kept_env_is_refused(repo):
 def test_a_database_url_that_is_not_postgres_is_refused(repo):
     done = up(repo, "--database-url", "mysql://x")
     assert done.returncode != 0 and "must look like postgresql" in done.stderr
+
+
+def test_env_gets_the_users_uid_and_gid_so_compose_does_not_fall_back_to_1000(repo):
+    done = up(repo)
+    assert done.returncode == 0, done.stderr
+    env = (repo / ".env").read_text().splitlines()
+    assert f"UID={os.getuid()}" in env and f"GID={os.getgid()}" in env
+
+
+def test_a_kept_env_without_uid_gets_it_and_one_with_a_uid_is_left_alone(repo):
+    (repo / ".env").write_text("PROTOPS_TOKEN_SECRET=x\nUID=4242\n")   # an older .env, and a hand-set uid
+    done = up(repo)
+    assert done.returncode == 0, done.stderr
+    env = (repo / ".env").read_text().splitlines()
+    assert "UID=4242" in env and "UID=%d" % os.getuid() not in env
+    assert f"GID={os.getgid()}" in env
