@@ -8,6 +8,7 @@ import os
 import sys
 
 from protops_cli.main import Context, main
+from protops_cli.pycheck import python_warning
 from protops_cli.remote import Remote
 from protops_config.settings_file import load_settings
 
@@ -15,4 +16,7 @@ from protops_config.settings_file import load_settings
 # `up` and `infra` only run this checkout's scripts, which take the terminal's environment (`export AWS_REGION=…`): no login for them.
 # `up` and `infra` only run this checkout's scripts, which take the terminal's environment (`export AWS_REGION=…`): no login for them.
 settings_file = None if sys.argv[1:2] in (["up"], ["infra"]) else load_settings()
+_warning = python_warning(sys.version_info)
+if _warning:
+    print(f"warning: {_warning}", file=sys.stderr)
 sys.exit(main(ctx=Context(remote=Remote.from_env(os.environ), settings_file=settings_file)))
