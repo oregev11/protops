@@ -243,6 +243,11 @@ Known gap: exact-content dedup on import (sequences by residues, structures by f
 Pushing a tag `vX.Y.Z` publishes the platform image `ghcr.io/<owner>/protops:X.Y.Z` (and `latest`) with its OCI labels
 ([workflow](.github/workflows/release.yml)). Model images are never pushed: they bake in weights with their own licences.
 
+The image job runs **only where the repository variable `PUBLISH_IMAGE` is `true`** (Settings > Secrets and variables > Actions >
+Variables). Set it once before the first tag: without it the tag run finishes with the image job *skipped* and no image exists.
+After the first publish, make the GHCR package public (Packages > protops > Package settings), or `docker pull` is denied to
+everyone logged out. Check with `docker logout ghcr.io && docker pull ghcr.io/<owner>/protops:X.Y.Z`.
+
 ```bash
 scripts/release.sh v0.1.0 --dry-run        # checks main, a clean tree, green CI; changes nothing
 scripts/release.sh v0.1.0 --notes NOTES.md   # tags (the notes become the tag's annotation) and pushes; add --skip-ci-check only after a local full-suite run
