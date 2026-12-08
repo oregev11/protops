@@ -1,0 +1,7 @@
+protops third-party notice
+
+Scope: this licence covers the protops code and documentation in this
+repository. It does NOT cover the upstream model code or the weights that the
+`models/<name>/Dockerfile` recipes download (ESM, ProteinMPNN, AlphaFold2,
+OpenFold3, Proteina, ...): each keeps its own licence, which you accept when
+you build that image. The list is in docs/model-licences.md.
