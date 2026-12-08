@@ -59,6 +59,10 @@ Adding your own takes one small adapter: [CONTRIBUTING.md](CONTRIBUTING.md#2-add
 
 The same commands work in all setups; only where the **API**, the **catalog** and the **GPU runners** live changes.
 
+![protops setups: local, remote SSH, cloud or custom](docs/setups_plot.jpg)
+
+
+
 - **Local laptop:** everything on your own machine.
 - **Remote PC (ssh):** a shared lab box with its own GPUs, reached over ssh.
 - **Cloud:** rented cloud GPUs.
