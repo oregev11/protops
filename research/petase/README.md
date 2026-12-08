@@ -1,9 +1,31 @@
-# Example run: stabilizing a PET-degrading enzyme, step by step
+# Research: stabilizing a PET-degrading enzyme with protein language models, step by step
 
-*Created 2026-10-18; last run end to end against the current `dev` on 2026-10-29.* A complete protein-engineering run you do **by hand, one step at a time**, on a
-laptop CPU, for $0, in about 40 minutes (most of it waiting for models). Every step says what you type, what it
-does and why, and what you should see. At the end you will have taken a protein with a known structure, chosen the
-region to redesign **from the literature**, had ESM-IF sample that region, and had ESM-2 score the samples.
+## Purpose of this example
+
+**The question.** PETase is an enzyme that breaks down PET plastic, but it unfolds at a temperature too low to work well
+on real PET. Researchers have already made it more stable by hand. If a protein language model has to rank candidate
+redesigns, do its scores say anything about stability? This example asks that question with two models, **ESM-IF**
+(proposes new sequences for a known backbone) and **ESM-2** (scores how natural a sequence looks), and it checks the
+scores against variants whose real behaviour was measured in the lab (the **controls**).
+
+**What the example is for.** It is a complete, real research question run with protops, so you can see what protops
+gives you on a project and copy the pattern for your own protein:
+
+- every step is a recorded run (inputs, parameters, model, code version), and the results land in one catalog;
+- sequences come from one model and are scored by two others, and the outputs of one run feed the next;
+- known results are mixed in as controls, so a score is read against something real;
+- the end product is one CSV of all scores, a notebook, and a short write-up ([REPORT.md](REPORT.md)).
+
+**What it is not.** It does not show that these models can *discover* which residues to mutate (we pick the region
+from the literature and tell the model), and the scores are not stability measurements. The report says what the
+numbers do and do not tell you.
+
+**What you do.** You run the whole thing yourself, one step at a time, on a laptop CPU, for $0, in about 40 minutes
+(most of it waiting for models). Every step says what you type, what it does and why, and what you should see. At
+the end you will have taken a protein with a known structure, chosen the region to redesign from the literature,
+had ESM-IF sample that region, and had ESM-2 and ESM-IF score the samples next to the controls.
+
+**Just want the answer?** Read [REPORT.md](REPORT.md) first (a few minutes); the steps below reproduce it.
 
 | Step | You do | Time |
 |---|---|---|
@@ -152,7 +174,7 @@ not, it stops. That check caught two typos while this page was written (`L17F` i
 numbering mistake cannot slip through unnoticed.
 
 ```bash
-python3 -I examples/petase/make_controls.py data/petase/5XJH.pdb > data/petase/controls.fasta
+python3 -I research/petase/make_controls.py data/petase/5XJH.pdb > data/petase/controls.fasta
 grep ">" data/petase/controls.fasta
 ```
 
@@ -275,7 +297,7 @@ IFC=$(protops run submit --model esm-if --task score --sequences data/petase/con
 protops run wait $IFD; protops run wait $IFC
 protops run result $IFD --format csv --out data/petase/designs_esm_if.csv
 protops run result $IFC --format csv --out data/petase/controls_esm_if.csv
-python3 -I examples/petase/scores_csv.py --controls-fasta data/petase/controls.fasta --out data/petase/scores.csv \
+python3 -I research/petase/scores_csv.py --controls-fasta data/petase/controls.fasta --out data/petase/scores.csv \
   data/petase/designs_esm2.csv data/petase/controls_esm2.csv data/petase/designs_esm_if.csv data/petase/controls_esm_if.csv
 ```
 
@@ -293,7 +315,7 @@ Ranking, plots, how to read the result and what not to conclude, and the notes o
 
 ```bash
 pipenv run pip install pandas matplotlib jupyterlab      # once; Pipfile untouched
-python3 -I examples/petase/make_notebook.py              # writes data/petase/eda_and_analysis.ipynb
+python3 -I research/petase/make_notebook.py              # writes data/petase/eda_and_analysis.ipynb
 pipenv run jupyter lab data/petase/eda_and_analysis.ipynb
 ```
 
@@ -304,7 +326,7 @@ The executed notebook (with its outputs) is committed as `data/petase/eda_and_an
 
 To try your own protein: import its structure, make a controls FASTA (include variants the paper reports as worse),
 set `REGION` from *its* papers, and **check the wild-type letter at every position first**
-(`examples/petase/make_controls.py` is the template).
+(`research/petase/make_controls.py` is the template).
 
 ## Step 10 · Clean up
 
@@ -320,8 +342,8 @@ rm -f "$PROTOPS_ENV_FILE"                                                    # t
 
 | File | What |
 |---|---|
-| `examples/petase/make_controls.py` | wild type + 3 stabilized + 21 reported-less-stable variants from the structure, with the numbering check |
-| `examples/petase/scores_csv.py` | joins every score CSV into one `scores.csv` (step 8) |
-| `examples/petase/make_notebook.py` | writes `eda_and_analysis.ipynb`: ranking, plots, how to read it (step 9) |
+| `research/petase/make_controls.py` | wild type + 3 stabilized + 21 reported-less-stable variants from the structure, with the numbering check |
+| `research/petase/scores_csv.py` | joins every score CSV into one `scores.csv` (step 8) |
+| `research/petase/make_notebook.py` | writes `eda_and_analysis.ipynb`: ranking, plots, how to read it (step 9) |
 | `models/esm_if/adapter.py` | the `design_positions` parameter ([ESM-IF README](../../models/esm_if/README.md)) |
 | `tests/examples/test_petase.py`, `tests/models/test_esm_if.py` | their tests: `pipenv run pytest -q tests/examples tests/models/test_esm_if.py` |

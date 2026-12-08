@@ -5,7 +5,7 @@ several models gets all its scores on one row) and controls.fasta, which names t
 Output columns: name, group, sequence, esm2_ll, esm2_perplexity, esm_if_ll, esm_if_perplexity, n_subs, substitutions.
 
 Usage:
-    python3 -I examples/petase/scores_csv.py --controls-fasta data/petase/controls.fasta \\
+    python3 -I research/petase/scores_csv.py --controls-fasta data/petase/controls.fasta \\
         --out data/petase/scores.csv designs_esm2.csv controls_esm2.csv designs_esm_if.csv controls_esm_if.csv
 Example output (first lines):
     data/petase/scores.csv: 75 unique sequences

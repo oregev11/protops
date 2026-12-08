@@ -45,15 +45,15 @@ How it fits together: [`docs/how-it-works.md`](docs/how-it-works.md).
 | Model | What it does | Worked example |
 |---|---|---|
 | `mock_model` | no ML: proves the pipeline end to end, the model of the quickstart below | [quickstart](#quickstart) |
-| `esm2` | scores sequences (ESM-2 650M) | [PETase study](examples/petase/README.md) |
-| `esm_if` | inverse folding: designs sequences for a backbone, and scores them | [PETase study](examples/petase/README.md) |
+| `esm2` | scores sequences (ESM-2 650M) | [PETase study](research/petase/README.md) |
+| `esm_if` | inverse folding: designs sequences for a backbone, and scores them | [PETase study](research/petase/README.md) |
 | `proteinmpnn` | designs sequences for a backbone | [example](examples/proteinmpnn/README.md) |
 | `esmfold`, `alphafold2`, `openfold3` | fold a sequence into a structure | [ESMFold](examples/esmfold/README.md) · [AlphaFold2](examples/alphafold2/README.md) · [OpenFold3](examples/openfold3/README.md) |
 | `rfdiffusion`, `proteina` | design new backbones by diffusion | [RFdiffusion](examples/rfdiffusion/README.md) · [Proteina](examples/proteina/README.md) |
 | `rosetta_relax` | relaxes a structure (PyRosetta: academic and non-profit use only) | [example](examples/rosetta_relax/README.md) |
 
 Adding your own takes one small adapter: [CONTRIBUTING.md](CONTRIBUTING.md#2-adding-a-model-on-a-branch-or-fork), or with Claude Code the `/create-model-wrapper` skill.
-**Examples** are in [`examples/`](examples/): each is a step-by-step run you can repeat, and the PETase one is a full study.
+**Examples** are in [`examples/`](examples/): each is a step-by-step run you can repeat. A full worked research study, stabilizing PETase, is in [`research/petase/`](research/petase/README.md).
 
 ## Protops app and infrastructure can run anywhere
 
