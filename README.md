@@ -45,7 +45,7 @@ How it fits together: [`docs/how-it-works.md`](docs/how-it-works.md).
 | Model | What it does | Worked example |
 |---|---|---|
 | `mock_model` | no ML: proves the pipeline end to end, the model of the quickstart below | [quickstart](#quickstart) |
-| `esm2` | scores sequences (ESM-2 650M) | [PETase study](research/petase/README.md) |
+| `esm2` | scores sequences (ESM-2 650M) | [PETase study](research/petase/README.md) · [ESM-2 vs measured ΔΔG](research/esm2_ddg/README.md) |
 | `esm_if` | inverse folding: designs sequences for a backbone, and scores them | [PETase study](research/petase/README.md) |
 | `proteinmpnn` | designs sequences for a backbone | [example](examples/proteinmpnn/README.md) |
 | `esmfold`, `alphafold2`, `openfold3` | fold a sequence into a structure | [ESMFold](examples/esmfold/README.md) · [AlphaFold2](examples/alphafold2/README.md) · [OpenFold3](examples/openfold3/README.md) |
@@ -53,7 +53,7 @@ How it fits together: [`docs/how-it-works.md`](docs/how-it-works.md).
 | `rosetta_relax` | relaxes a structure (PyRosetta: academic and non-profit use only) | [example](examples/rosetta_relax/README.md) |
 
 Adding your own takes one small adapter: [CONTRIBUTING.md](CONTRIBUTING.md#2-adding-a-model-on-a-branch-or-fork), or with Claude Code the `/create-model-wrapper` skill.
-**Examples** are in [`examples/`](examples/): each is a step-by-step run you can repeat. A full worked research study, stabilizing PETase, is in [`research/petase/`](research/petase/README.md).
+**Examples** are in [`examples/`](examples/): each is a step-by-step run you can repeat. Full worked research studies are in [`research/`](research/): [stabilizing PETase](research/petase/README.md), and [can ESM-2 stand in for a measured ΔΔG?](research/esm2_ddg/README.md).
 
 ## Protops app and infrastructure can run anywhere
 

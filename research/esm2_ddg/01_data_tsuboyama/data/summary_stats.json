@@ -1,0 +1,86 @@
+{
+  "rows_in_file": 776298,
+  "rows_kept": 191984,
+  "drops": {
+    "designed (not a PDB-id domain)": 167249,
+    "not a pure substitution (wt / indel / other)": 42593,
+    "confidence interval missing or >= 0.5": 1193,
+    "ddG_ML not measurable (reference off-scale or fit failed)": 84750,
+    "reference is a mutated background": 103960,
+    "more than 1 substitutions": 184569
+  },
+  "domains_validated": 181,
+  "domains_failed_validation": {},
+  "reconstruction_rate": 1.0,
+  "n_singles": 191984,
+  "domains_both": 181,
+  "neutral_band": 0.5,
+  "max_ci_width": 0.5,
+  "class_balance": {
+    "0.5": {
+      "single": {
+        "destabilizing": 100035,
+        "neutral": 84420,
+        "stabilizing": 7529
+      }
+    },
+    "1.0": {
+      "single": {
+        "destabilizing": 67946,
+        "neutral": 122703,
+        "stabilizing": 1335
+      }
+    }
+  },
+  "sign_convention": {
+    "verdict_positive_is_stabilizing": true,
+    "check_a_paper_flag": {
+      "ok": true,
+      "n_flagged": 928,
+      "mean_ddg_flagged": 1.3992,
+      "mean_ddg_unflagged": -1.1372,
+      "frac_flagged_positive": 1.0
+    },
+    "check_b_proline": {
+      "ok": true,
+      "mean_ddg_to_P": -1.7562,
+      "is_most_destabilizing": true
+    },
+    "check_c_glycine": {
+      "ok": true,
+      "mean_ddg_to_G": -1.2002
+    },
+    "mean_ddg_by_mutant_residue": {
+      "P": -1.7562,
+      "G": -1.2002,
+      "D": -1.1886,
+      "E": -1.0148,
+      "N": -1.0115,
+      "K": -0.9084,
+      "S": -0.8822,
+      "T": -0.8721,
+      "H": -0.8598,
+      "R": -0.8585,
+      "Q": -0.8403,
+      "A": -0.766,
+      "Y": -0.708,
+      "W": -0.6989,
+      "V": -0.6724,
+      "F": -0.6386,
+      "I": -0.5937,
+      "M": -0.5502,
+      "L": -0.5368,
+      "C": -0.4389
+    },
+    "worked_example": {
+      "domain": "1LP1.pdb",
+      "mut_type": "N18P",
+      "ddg": -2.121,
+      "class": "destabilizing",
+      "reference_residue_at_pos": "N",
+      "label_says_wt_residue": "N",
+      "reference_window": "IVTLPNLNDPQ",
+      "variant_window": "IVTLPPLNDPQ"
+    }
+  }
+}

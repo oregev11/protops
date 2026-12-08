@@ -1,0 +1,12 @@
+{
+  "n_domains": 40,
+  "n_singles": 43456,
+  "total_residues": 2431,
+  "duplicates_collapsed": 15218,
+  "length_rejected": 0,
+  "est_gpu_seconds_t4": 215.9,
+  "est_gpu_cost_usd": 0.0318,
+  "qualifying_domains_available": 181,
+  "neutral_band": 0.5,
+  "max_ci_width": 0.5
+}

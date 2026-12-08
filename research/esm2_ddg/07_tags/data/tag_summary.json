@@ -1,0 +1,71 @@
+{
+  "n_mutations": 37373,
+  "n_domains": 34,
+  "tags": {
+    "2MCH": {
+      "from": 1,
+      "to": 7,
+      "what": "HHHHHGS -- a His-tag (binds a nickel column) plus a Gly-Ser linker"
+    },
+    "3DKM": {
+      "from": 1,
+      "to": 6,
+      "what": "NLYFQG -- the remnant TEV protease leaves behind when it cuts the tag off"
+    },
+    "4G3O": {
+      "from": 1,
+      "to": 4,
+      "what": "YFQG -- the same TEV remnant, trimmed shorter"
+    }
+  },
+  "sweep_hits": [
+    {
+      "domain": "1UFM",
+      "hits": [
+        "Gly-Ser linker (>=2 GS, N-term)"
+      ],
+      "called_tag": false
+    },
+    {
+      "domain": "2MCH",
+      "hits": [
+        "poly-His (>=4 H near the N-term)",
+        "poly-His (>=4 H anywhere)"
+      ],
+      "called_tag": true
+    },
+    {
+      "domain": "3DKM",
+      "hits": [
+        "TEV site / remnant (N-term)"
+      ],
+      "called_tag": true
+    },
+    {
+      "domain": "4G3O",
+      "hits": [
+        "TEV site / remnant (N-term)"
+      ],
+      "called_tag": true
+    }
+  ],
+  "n_dropped": 304,
+  "n_dropped_singles": 304,
+  "pooled": {
+    "singles": {
+      "all": [
+        37373,
+        0.40715714477391846,
+        0.39794998450201935,
+        0.4164528587304246
+      ],
+      "tag_free": [
+        37069,
+        0.40551030735302795,
+        0.3963749337253955,
+        0.41416050058046266
+      ]
+    }
+  },
+  "delta_rho_singles": -0.0016468374208905012
+}
