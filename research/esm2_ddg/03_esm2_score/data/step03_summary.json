@@ -1,0 +1,12 @@
+{
+  "domains": 34,
+  "n_scored": 37373,
+  "n_missing": 0,
+  "pooled": {
+    "single": {
+      "n": 37373,
+      "spearman": 0.4072,
+      "pearson": 0.4369
+    }
+  }
+}

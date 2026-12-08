@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Can ESM-2 stand in for a measured ΔΔG?</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#060a12;}
+body{
+  font-family:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:flex;align-items:center;justify-content:center;
+  width:100vw;height:100vh;overflow:hidden;
+}
+/* The slide is laid out at exactly 1920x1080 and then scaled to whatever window it is
+   opened in (the --s variable is set by the five lines of script at the end of the body),
+   so it looks the same on a laptop, on a projector, and in Print -> Save as PDF. */
+.slide{
+  width:1920px;height:1080px;flex:none;
+  transform:scale(var(--s,1));transform-origin:center center;
+  padding:46px 54px 34px;
+  display:flex;flex-direction:column;gap:20px;
+  color:#eef3fb;
+  background:
+    radial-gradient(1100px 620px at 12% -8%,rgba(61,220,151,.13),transparent 60%),
+    radial-gradient(1000px 640px at 92% 4%,rgba(106,166,255,.14),transparent 62%),
+    linear-gradient(160deg,#0a1322 0%,#0d1829 48%,#0a111d 100%);
+}
+/* ---- header ---- */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+h1{font-size:52px;font-weight:800;letter-spacing:-.022em;line-height:1.04}
+h1 .hl{color:#3ddc97}
+.sub{margin-top:10px;font-size:21px;color:#93a4be;font-weight:400;letter-spacing:-.005em}
+.prov{text-align:right;font-size:13px;line-height:1.75;color:#5d6f8c;white-space:nowrap}
+.prov b{color:#93a4be;font-weight:600}
+/* ---- the scale chips ---- */
+.chips{display:flex;gap:12px}
+.chip{
+  flex:1;display:flex;align-items:baseline;gap:11px;
+  padding:13px 20px;border-radius:12px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);
+}
+.chip .n{font-size:27px;font-weight:800;letter-spacing:-.02em;color:#eef3fb}
+.chip .n.green{color:#3ddc97}
+.chip .l{font-size:13px;color:#93a4be;line-height:1.25}
+/* ---- cards ---- */
+.row{display:flex;gap:18px;flex:1;min-height:0}
+.card{
+  flex:1;min-width:0;display:flex;flex-direction:column;
+  padding:20px 24px 16px;border-radius:16px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.075);
+}
+.card h2{font-size:21px;font-weight:700;letter-spacing:-.012em;line-height:1.2}
+.card .note{margin-top:3px;font-size:13px;color:#93a4be;line-height:1.35}
+.num{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:23px;height:23px;margin-right:9px;border-radius:7px;flex:none;
+  background:rgba(106,166,255,.16);color:#6aa6ff;font-size:12px;font-weight:800;
+}
+.card .hd{display:flex;align-items:flex-start;flex:none}
+/* The chart takes whatever vertical room the card's text leaves and scales into it
+   (viewBox + the default preserveAspectRatio), so a heading that wraps to an extra line
+   shrinks the chart instead of overflowing the slide. */
+.chart{display:block;width:100%;flex:1 1 auto;min-height:0;margin-top:8px}
+.foot{
+  margin-top:auto;padding-top:11px;font-size:12.5px;color:#5d6f8c;
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.foot b{color:#93a4be;font-weight:600}
+/* ---- bottom row ---- */
+.row.bottom{flex:none;height:292px}
+.card.fail{flex:1.32}
+.flip{
+  margin-top:10px;display:flex;align-items:center;gap:14px;
+  font-size:15px;color:#93a4be;
+}
+.flip .was{color:#ff6b6b;font-weight:800;font-size:19px}
+.flip .now{color:#3ddc97;font-weight:800;font-size:19px}
+.flip .arrow{color:#5d6f8c;font-size:17px}
+.card.verdict{
+  flex:1;background:linear-gradient(150deg,rgba(61,220,151,.14),rgba(61,220,151,.04));
+  border-color:rgba(61,220,151,.3);
+}
+.verdict .big{margin-top:14px;font-size:28px;font-weight:800;letter-spacing:-.018em;line-height:1.26}
+.verdict .big .no{color:#ff6b6b}
+.verdict .big .yes{color:#3ddc97}
+.verdict ul{margin-top:14px;list-style:none;display:flex;flex-direction:column;gap:7px}
+.verdict li{font-size:14.5px;color:#c3cfe2;line-height:1.4;padding-left:17px;position:relative}
+.verdict li::before{content:"";position:absolute;left:0;top:7px;width:7px;height:7px;
+  border-radius:2px;background:#3ddc97;opacity:.8}
+.verdict li.no::before{background:#ff6b6b}
+/* ---- Print -> Save as PDF: one 16:9 page, unscaled, with the dark ground kept ---- */
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{width:1920px;height:1080px;overflow:visible}
+  body{display:block}
+  .slide{transform:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head>
+<body><div class="slide">
+
+<header class="head">
+  <div>
+    <h1>Does “looks natural” mean <span class="hl">“folds stably”</span>?</h1>
+    <p class="sub">ESM-2 scores how natural a protein sequence looks. We asked it to rank
+       37,373 single point mutations against their measured stability.</p>
+  </div>
+  <div class="prov">
+    Ground truth <b>Tsuboyama et al. 2023</b>, proteolysis ΔΔG<br>
+    Nature 620, 434–444 · ΔΔG &gt; 0 = more stable<br>
+    protops · RUN-50 … RUN-85, RUN-90
+  </div>
+</header>
+
+<div class="chips">
+  <div class="chip"><span class="n">37,373</span>
+    <span class="l">single point mutations<br>one measured ΔΔG each</span></div>
+  <div class="chip"><span class="n">34</span>
+    <span class="l">natural protein domains<br>≤ 72 residues</span></div>
+  <div class="chip"><span class="n">650M</span>
+    <span class="l">ESM-2, masked marginals<br>sequence in, score out</span></div>
+  <div class="chip"><span class="n green">0</span>
+    <span class="l">structures used to score<br>no alignment, no MSA</span></div>
+</div>
+<div class="row">
+<section class="card">
+  <div class="hd"><span class="num">1</span><div>
+    <h2>It ranks <i>within</i> a protein — never between them</h2>
+    <p class="note">The pooled number everyone quotes is two questions averaged together.</p>
+  </div></div>
+  <svg viewBox="0 0 520 244" class="chart"><line x1="207.0" y1="8.0" x2="207.0" y2="150.0" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 5" opacity="0.9"/><text x="207.0" y="166.0" font-size="12" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">0</text><line x1="283.5" y1="8.0" x2="283.5" y2="150.0" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 5" opacity="0.45"/><text x="283.5" y="166.0" font-size="12" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">+0.2</text><line x1="360.1" y1="8.0" x2="360.1" y2="150.0" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 5" opacity="0.45"/><text x="360.1" y="166.0" font-size="12" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">+0.4</text><line x1="436.6" y1="8.0" x2="436.6" y2="150.0" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 5" opacity="0.45"/><text x="436.6" y="166.0" font-size="12" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">+0.6</text><rect x="195.6" y="24.0" width="11.4" height="22.0" rx="4" fill="#ff6b6b" opacity="0.9"/><text x="138.0" y="37.0" font-size="14" fill="#eef3fb" font-weight="700" text-anchor="end" opacity="1.0">between domains</text><text x="138.0" y="52.0" font-size="10.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">across proteins</text><text x="217.0" y="40.0" font-size="17" fill="#ff6b6b" font-weight="800" text-anchor="start" opacity="1.0">−0.030</text><rect x="207.0" y="68.0" width="155.9" height="22.0" rx="4" fill="#6aa6ff" opacity="0.9"/><text x="138.0" y="81.0" font-size="14" fill="#eef3fb" font-weight="700" text-anchor="end" opacity="1.0">pooled</text><text x="138.0" y="96.0" font-size="10.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">both at once</text><text x="372.8" y="84.0" font-size="17" fill="#6aa6ff" font-weight="800" text-anchor="start" opacity="1.0">+0.407</text><rect x="207.0" y="112.0" width="209.9" height="22.0" rx="4" fill="#3ddc97" opacity="0.9"/><text x="138.0" y="125.0" font-size="14" fill="#eef3fb" font-weight="700" text-anchor="end" opacity="1.0">within a domain</text><text x="138.0" y="140.0" font-size="10.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">inside one protein</text><text x="426.9" y="128.0" font-size="17" fill="#3ddc97" font-weight="800" text-anchor="start" opacity="1.0">+0.548</text><line x1="150.0" y1="212.0" x2="492.0" y2="212.0" stroke="#5d6f8c" stroke-width="1" opacity="0.5"/><text x="138.0" y="216.0" font-size="12" fill="#93a4be" font-weight="600" text-anchor="end" opacity="1.0">all 34 domains</text><text x="138.0" y="231.0" font-size="10.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">one dot = one protein</text><circle cx="161.5" cy="212" r="4.5" fill="#ff6b6b" opacity="0.55"/><circle cx="228.6" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="230.8" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="232.2" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="242.9" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="338.0" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="344.7" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="356.2" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="377.0" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="388.4" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="390.1" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="395.0" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="396.5" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="399.9" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="406.9" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="408.3" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="410.4" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="423.4" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="427.1" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="427.9" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="429.9" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="430.1" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="432.9" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="438.6" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="439.5" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="448.3" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="452.3" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="454.7" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="458.7" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="465.1" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="465.8" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="466.4" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="469.5" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><circle cx="476.7" cy="212" r="4.5" fill="#3ddc97" opacity="0.55"/><line x1="416.9" y1="197.0" x2="416.9" y2="227.0" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><text x="416.9" y="191.0" font-size="10.5" fill="#eef3fb" font-weight="700" text-anchor="middle" opacity="1.0">median</text></svg>
+  <p class="foot"><b>21 of 34</b> domains reach
+     ρ +0.50; 1 is negative (2MCH — see ④).
+     Removing the between-domain baseline three independent ways agrees:
+     +0.493 centred, +0.477
+     rank-normalised.</p>
+</section>
+<section class="card">
+  <div class="hd"><span class="num">2</span><div>
+    <h2>The ranking is informative along its whole length</h2>
+    <p class="note">Mean measured ΔΔG per decile of the ESM-2 score, 95% band.</p>
+  </div></div>
+  <svg viewBox="0 0 520 244" class="chart"><line x1="64.0" y1="176.7" x2="500.0" y2="176.7" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 6" opacity="0.35"/><text x="54.0" y="180.7" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">−2.0</text><line x1="64.0" y1="138.0" x2="500.0" y2="138.0" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 6" opacity="0.35"/><text x="54.0" y="142.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">−1.5</text><line x1="64.0" y1="99.4" x2="500.0" y2="99.4" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 6" opacity="0.35"/><text x="54.0" y="103.4" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">−1.0</text><line x1="64.0" y1="60.8" x2="500.0" y2="60.8" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 6" opacity="0.35"/><text x="54.0" y="64.8" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">−0.5</text><line x1="64.0" y1="60.8" x2="500.0" y2="60.8" stroke="#ffc857" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.8"/><text x="72.0" y="51.8" font-size="11" fill="#ffc857" font-weight="400" text-anchor="start" opacity="1.0">destabilizing threshold</text><polygon points="64.0,174.5 112.4,134.7 160.9,111.1 209.3,93.3 257.8,79.5 306.2,71.5 354.7,66.9 403.1,66.6 451.6,62.4 500.0,46.4 500.0,50.9 451.6,67.1 403.1,71.2 354.7,71.3 306.2,75.8 257.8,83.9 209.3,98.1 160.9,116.4 112.4,140.5 64.0,180.6" fill="#3ddc97" opacity="0.18"/><polyline points="64.0,177.6 112.4,137.6 160.9,113.7 209.3,95.7 257.8,81.7 306.2,73.6 354.7,69.1 403.1,68.9 451.6,64.7 500.0,48.6" fill="none" stroke="#3ddc97" stroke-width="3" stroke-linejoin="round"/><circle cx="64.0" cy="177.6" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="112.4" cy="137.6" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="160.9" cy="113.7" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="209.3" cy="95.7" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="257.8" cy="81.7" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="306.2" cy="73.6" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="354.7" cy="69.1" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="403.1" cy="68.9" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="451.6" cy="64.7" r="4" fill="#3ddc97" stroke="#3ddc97" stroke-width="2.5"/><circle cx="500.0" cy="48.6" r="5.5" fill="#0d1526" stroke="#3ddc97" stroke-width="2.5"/><text x="74.0" y="182.6" font-size="15" fill="#eef3fb" font-weight="800" text-anchor="start" opacity="1.0">−2.01</text><text x="500.0" y="18.6" font-size="15" fill="#eef3fb" font-weight="800" text-anchor="end" opacity="1.0">−0.34</text><text x="500.0" y="32.6" font-size="10.5" fill="#ff6b6b" font-weight="400" text-anchor="end" opacity="1.0">still destabilizing</text><text x="64.0" y="216.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">1</text><text x="257.8" y="216.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">5</text><text x="500.0" y="216.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">10</text><text x="282.0" y="236.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">score decile  (10 = the mutations ESM-2 likes most)</text><text x="54.0" y="16.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="start" opacity="1.0">mean measured ΔΔG (kcal/mol)</text></svg>
+  <p class="foot"><b>8 of 9</b> steps are statistically significant
+     (flat at 7→8).
+     But the top decile still averages −0.34 kcal/mol — the <i>enrichment</i> in ③,
+     not this curve, is what makes the score useful.</p>
+</section>
+<section class="card">
+  <div class="hd"><span class="num">3</span><div>
+    <h2>A weak classifier, but a strong filter</h2>
+    <p class="note">Of the K mutations it likes most, how many are truly stabilizing
+       (measured ΔΔG &gt; +0.5 kcal/mol)?</p>
+  </div></div>
+  <svg viewBox="0 0 520 244" class="chart"><line x1="70.0" y1="192.0" x2="500.0" y2="192.0" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 6" opacity="0.35"/><text x="60.0" y="196.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">0%</text><line x1="70.0" y1="129.7" x2="500.0" y2="129.7" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 6" opacity="0.35"/><text x="60.0" y="133.7" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">20%</text><line x1="70.0" y1="67.4" x2="500.0" y2="67.4" stroke="#5d6f8c" stroke-width="1" stroke-dasharray="2 6" opacity="0.35"/><text x="60.0" y="71.4" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="end" opacity="1.0">40%</text><rect x="104.7" y="86.1" width="74.0" height="105.9" rx="5" fill="#3ddc97" opacity="0.85"/><line x1="141.7" y1="127.0" x2="141.7" y2="45.2" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><line x1="132.7" y1="127.0" x2="150.7" y2="127.0" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><line x1="132.7" y1="45.2" x2="150.7" y2="45.2" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><text x="141.7" y="33.2" font-size="19" fill="#eef3fb" font-weight="800" text-anchor="middle" opacity="1.0">8.6×</text><text x="141.7" y="214.0" font-size="13" fill="#eef3fb" font-weight="600" text-anchor="middle" opacity="1.0">top 50</text><text x="141.7" y="230.0" font-size="10.5" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">17/50 stabilizing</text><rect x="248.0" y="89.2" width="74.0" height="102.8" rx="5" fill="#3ddc97" opacity="0.85"/><line x1="285.0" y1="117.9" x2="285.0" y2="60.5" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><line x1="276.0" y1="117.9" x2="294.0" y2="117.9" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><line x1="276.0" y1="60.5" x2="294.0" y2="60.5" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><text x="285.0" y="48.5" font-size="19" fill="#eef3fb" font-weight="800" text-anchor="middle" opacity="1.0">8.4×</text><text x="285.0" y="214.0" font-size="13" fill="#eef3fb" font-weight="600" text-anchor="middle" opacity="1.0">top 100</text><text x="285.0" y="230.0" font-size="10.5" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">33/100 stabilizing</text><rect x="391.3" y="124.1" width="74.0" height="67.9" rx="5" fill="#3ddc97" opacity="0.85"/><line x1="428.3" y1="135.4" x2="428.3" y2="112.8" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><line x1="419.3" y1="135.4" x2="437.3" y2="135.4" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><line x1="419.3" y1="112.8" x2="437.3" y2="112.8" stroke="#eef3fb" stroke-width="2" opacity="1.0"/><text x="428.3" y="100.8" font-size="19" fill="#eef3fb" font-weight="800" text-anchor="middle" opacity="1.0">5.5×</text><text x="428.3" y="214.0" font-size="13" fill="#eef3fb" font-weight="600" text-anchor="middle" opacity="1.0">top 500</text><text x="428.3" y="230.0" font-size="10.5" fill="#5d6f8c" font-weight="400" text-anchor="middle" opacity="1.0">109/500 stabilizing</text><line x1="70.0" y1="179.7" x2="500.0" y2="179.7" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="7 5" opacity="1.0"/><rect x="66.0" y="158.7" width="117.0" height="17.0" rx="5" fill="#101b2d" opacity="0.93"/><text x="72.0" y="170.7" font-size="12" fill="#ff6b6b" font-weight="600" text-anchor="start" opacity="1.0">base rate 3.95%</text><text x="70.0" y="18.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="start" opacity="1.0">% of the shortlist that is truly stabilizing</text></svg>
+  <p class="foot">As a classifier it is barely worth having — best ROC-AUC
+     <b>0.70</b> (destabilizing). As a shortlist it is worth a lot: AUC averages over
+     the whole ranking, and a designer only ever reads its head.</p>
+</section></div>
+<div class="row bottom">
+<section class="card fail">
+  <div class="hd"><span class="num">4</span><div>
+    <h2>One named failure mode: it defends purification tags</h2>
+    <p class="note">2MCH, the one domain where the score runs backwards,
+       begins with laboratory sequence that was never part of the protein.</p>
+  </div></div>
+  <svg viewBox="0 0 560 130" class="chart"><rect x="8.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#ff6b6b" opacity="0.95"/><rect x="17.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#ff6b6b" opacity="0.95"/><rect x="25.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#ff6b6b" opacity="0.95"/><rect x="34.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#ff6b6b" opacity="0.95"/><rect x="42.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#ff6b6b" opacity="0.95"/><rect x="51.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#ff6b6b" opacity="0.95"/><rect x="59.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#ff6b6b" opacity="0.95"/><rect x="68.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="76.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="85.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="93.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="102.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="110.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="119.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="127.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="136.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="144.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="153.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="161.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="170.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="178.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="187.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="195.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="204.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="212.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="221.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="229.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="238.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="246.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="255.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="263.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="272.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="280.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="289.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="297.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="306.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="314.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="323.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="331.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="340.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="348.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="357.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="365.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="374.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="382.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="391.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="399.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="408.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="416.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="425.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="433.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="442.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="450.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="459.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="467.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="476.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="484.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="493.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="501.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="510.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="518.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="527.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="535.6" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><rect x="544.1" y="34.0" width="7.3" height="20.0" rx="1.5" fill="#6aa6ff" opacity="0.3"/><line x1="8.0" y1="26.0" x2="67.5" y2="26.0" stroke="#ff6b6b" stroke-width="2" opacity="1.0"/><text x="8.0" y="20.0" font-size="11.5" fill="#ff6b6b" font-weight="700" text-anchor="start" opacity="1.0">HHHHHGS  (residues 1–7)</text><text x="552.0" y="20.0" font-size="11.5" fill="#93a4be" font-weight="400" text-anchor="end" opacity="1.0">the actual protein — 57 residues that fold</text><text x="8.0" y="82.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="start" opacity="1.0">mutating the tag measures</text><text x="8.0" y="104.0" font-size="20" fill="#eef3fb" font-weight="800" text-anchor="start" opacity="1.0">−0.06 kcal/mol</text><text x="8.0" y="120.0" font-size="11" fill="#5d6f8c" font-weight="400" text-anchor="start" opacity="1.0">nothing — it holds up no structure</text><text x="238.0" y="82.0" font-size="11.5" fill="#5d6f8c" font-weight="400" text-anchor="start" opacity="1.0">but ESM-2 scores it</text><text x="238.0" y="104.0" font-size="20" fill="#ff6b6b" font-weight="800" text-anchor="start" opacity="1.0">−4.18</text><text x="238.0" y="120.0" font-size="11" fill="#5d6f8c" font-weight="400" text-anchor="start" opacity="1.0">defending it as conserved</text></svg>
+  <div class="flip">Drop those residues and the domain flips:
+    <span class="was">ρ −0.119</span>
+    <span class="arrow">→</span>
+    <span class="now">+0.017</span>
+  </div>
+  <p class="foot">Only <b>3 of 34</b> domains carry one, so pooled ρ moves
+     just −0.0016 — a local artefact, not a correction. Strip tags before
+     scoring anything.</p>
+</section>
+<section class="card verdict">
+  <div class="hd"><span class="num">5</span><div><h2>Verdict</h2></div></div>
+  <p class="big"><span class="yes">A legitimate cheap filter.</span><br>
+     <span class="no">Not a ΔΔG predictor.</span></p>
+  <ul>
+    <li>Shortlist mutations of <b>one</b> protein: ρ +0.55 within a domain,
+        8.6× enrichment in its top 50.</li>
+    <li class="no">Never compare proteins — that half of the signal is
+        −0.030.</li>
+    <li class="no">Never read the score as kcal/mol.</li>
+  </ul>
+  <p class="foot">Zero-shot, sequence only — one T4 run per domain, ~52 s each
+     (RUN-50 … RUN-85).</p>
+</section></div>
+</div>
+<script>
+// Fit the fixed 1920x1080 slide to the window, and to the page when printing.
+const fit = () => document.documentElement.style.setProperty(
+  '--s', Math.min(innerWidth / 1920, innerHeight / 1080));
+addEventListener('resize', fit); fit();
+</script>
+</body></html>

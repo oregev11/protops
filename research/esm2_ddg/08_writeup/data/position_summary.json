@@ -1,0 +1,74 @@
+{
+  "3DKM": {
+    "why": "ESM-2 works here (singles rho = +0.641)",
+    "structure": "STR-1135.pdb",
+    "n_positions": 72,
+    "n_mutations": 1241,
+    "rho_position_profile": 0.7704,
+    "rho_burial_vs_measured": -0.582,
+    "rho_burial_vs_esm2": -0.4307,
+    "median_within_position_rho": 0.2652,
+    "positions_with_negative_rho": 19,
+    "positions_scored_for_rho": 70,
+    "worst_positions": [
+      10,
+      50,
+      40,
+      53,
+      56
+    ],
+    "plddt_mean": 83.7,
+    "ptm": 0.811,
+    "purification_tag": {
+      "residues": [
+        1,
+        6
+      ],
+      "what": "NLYFQG \u2014 the remnant left behind when TEV protease cuts off the tag",
+      "measured_ddg_in_tag": 0.178,
+      "measured_ddg_elsewhere": -1.12,
+      "esm2_in_tag": 0.11,
+      "esm2_elsewhere": -6.432,
+      "rho_position_with_tag": 0.7704,
+      "rho_position_without_tag": 0.7304,
+      "rho_mutation_with_tag": 0.6409,
+      "rho_mutation_without_tag": 0.5967
+    }
+  },
+  "2MCH": {
+    "why": "ESM-2 fails here (singles rho = -0.113)",
+    "structure": "STR-1136.pdb",
+    "n_positions": 64,
+    "n_mutations": 1147,
+    "rho_position_profile": -0.2251,
+    "rho_burial_vs_measured": -0.1628,
+    "rho_burial_vs_esm2": 0.0511,
+    "median_within_position_rho": -0.0088,
+    "positions_with_negative_rho": 32,
+    "positions_scored_for_rho": 63,
+    "worst_positions": [
+      4,
+      3,
+      2,
+      5,
+      1
+    ],
+    "plddt_mean": 52.74,
+    "ptm": 0.241,
+    "purification_tag": {
+      "residues": [
+        1,
+        7
+      ],
+      "what": "HHHHHGS \u2014 a His-tag (binds a nickel column) plus a Gly-Ser linker",
+      "measured_ddg_in_tag": -0.064,
+      "measured_ddg_elsewhere": -1.043,
+      "esm2_in_tag": -4.178,
+      "esm2_elsewhere": -0.835,
+      "rho_position_with_tag": -0.2251,
+      "rho_position_without_tag": -0.0364,
+      "rho_mutation_with_tag": -0.1189,
+      "rho_mutation_without_tag": 0.0172
+    }
+  }
+}
