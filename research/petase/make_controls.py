@@ -3,8 +3,8 @@
 The wild type is read off the crystal structure (PDB 5XJH, chain A), so the controls have exactly
 the residues ESM-IF sees and the literature's residue numbers apply unchanged.
 
-Usage:   python examples/petase/make_controls.py data/petase/5XJH.pdb > data/petase/controls.fasta
-Example: python examples/petase/make_controls.py data/petase/5XJH.pdb | head -2
+Usage:   python research/petase/make_controls.py data/petase/5XJH.pdb > data/petase/controls.fasta
+Example: python research/petase/make_controls.py data/petase/5XJH.pdb | head -2
          >wild_type 5XJH chain A, 263 aa
 """
 

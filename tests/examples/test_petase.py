@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2] / "examples" / "petase"
+ROOT = Path(__file__).resolve().parents[2] / "research" / "petase"
 
 
 def load(name):

@@ -1,7 +1,7 @@
 """Write the PETase example's one notebook, eda_and_analysis.ipynb: all the steps after scoring.
 
-Run it from the repo root once scores.csv exists (step 8 of examples/petase/README.md):
-    python3 -I examples/petase/make_notebook.py [--data data/petase] [--out data/petase/eda_and_analysis.ipynb]
+Run it from the repo root once scores.csv exists (step 8 of research/petase/README.md):
+    python3 -I research/petase/make_notebook.py [--data data/petase] [--out data/petase/eda_and_analysis.ipynb]
     pipenv run jupyter lab data/petase/eda_and_analysis.ipynb
 The notebook reads only `scores.csv` from `--data` and needs `pandas`, `matplotlib` and `jupyterlab`
 (the guide shows how to install them). It holds the exploration, the ranking, and how to read the result.

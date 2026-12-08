@@ -13,7 +13,7 @@ sequence fit crambin's 3D backbone?). The last one uses your own data, on your l
 | [3. Your first run, in the cloud](#tutorial-3-your-first-run-in-the-cloud) | cloud | push a model to your registry, rent a VM for a run | 20 min, cents |
 | [4. Your own protein](#tutorial-4-your-own-protein-from-genbank--pdb-to-scored-designs) | local | GenBank + PDB to designed and scored sequences | 10 min |
 
-There is also a worked research example: [stabilize PETase](../examples/petase/README.md).
+There is also a worked research example: [stabilize PETase](../research/petase/README.md).
 
 **Setup is not repeated here.** Each tutorial starts with a **Before you start** line: the part of [docs/setup.md](setup.md) to finish
 first (local: part A; lab box: part B; cloud: part C). Then the tutorial only runs protops.

@@ -12,7 +12,7 @@ into the image. The first real model in protops, and it does **two tasks**:
 **Region design.** `--param design_positions=121,186,200-205` redesigns only those residues (the
 structure's own residue numbers, ranges inclusive) and keeps every other residue as in the structure.
 A number that isn't a residue of the chain comes back as an item error naming the chain's range. Used by
-the [PETase example](../../examples/petase/README.md).
+the [PETase example](../../research/petase/README.md).
 
 A sequence whose length doesn't match the backbone, or an item without a structure, comes
 back as an item error; the run carries on. Runs on CPU for small batches (no GPU needed). The image has a CUDA PyTorch and the adapter moves the model to the GPU when one is visible (`esm_if runs on cuda` in the log; its own sampling and scoring calls, because fair-esm's build CPU tensors). The same seed gives different samples on a GPU than on a CPU. Checked on the hub's T4, see Hardware.
